@@ -29,7 +29,7 @@
         "psr/log": "^3.0"
     },
     "require-dev": {
-        "antecedent/patchwork": "dev-master#d588654e5c1304810b038db2b5c98d39b6f76c61 as 2.2.6",
+        "antecedent/patchwork": "^2.2.6",
         "brain/monkey": "^2.7",
         "illuminate/support": "^13.0",
         "laravel/pint": "^1.22.1",
