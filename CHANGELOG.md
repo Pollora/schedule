@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `ScheduleEngine::flush()`, which hands over what was scheduled before the driver was ready (on `action_scheduler_init` with Action Scheduler), stopped at the first event that failed: the ones after it were dropped, and as events are declared again in the same order on every request, they were never scheduled while the failing one stayed. Every event is now tried; the failures are then thrown together as one `ScheduleException` that names the hooks and keeps the first failure as its previous exception. An exception of another class raised by a driver now comes out wrapped in it.
+
 ### Changed
 
 - Development only, nothing to do on a project: require the Patchwork commit that fixes directory iteration (antecedent/patchwork#235) until it is released, so a mutation score is not computed from broken test runs.
