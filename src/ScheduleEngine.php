@@ -704,18 +704,35 @@ final class ScheduleEngine
      * An event already there is not scheduled again: before the driver is ready,
      * a plugin that checks wp_next_scheduled() before it schedules sees nothing
      * and schedules on every request.
+     *
+     * An event that fails does not stop the others: each is tried, then the
+     * failures are reported together. A failed event is not kept: declaring it
+     * again, on the next request, is what retries it.
+     *
+     * @throws ScheduleException When one or more events could not be scheduled; its previous exception is the first failure
      */
     public function flush(): void
     {
         $events = $this->buffer;
         $this->buffer = [];
+        $failures = [];
+        $first = null;
 
         foreach ($events as $event) {
-            $driver = $this->driverFor($event->hook, $event->args);
+            try {
+                $driver = $this->driverFor($event->hook, $event->args);
 
-            if ($driver->next($event->hook, $event->args) === null) {
-                $this->give($driver, $event);
+                if ($driver->next($event->hook, $event->args) === null) {
+                    $this->give($driver, $event);
+                }
+            } catch (\Throwable $exception) {
+                $failures[] = sprintf("'%s' (%s)", $event->hook, $exception->getMessage());
+                $first ??= $exception;
             }
+        }
+
+        if ($first instanceof \Throwable) {
+            throw new ScheduleException('Buffered events could not be scheduled: '.implode('; ', $failures), previous: $first);
         }
     }
 
