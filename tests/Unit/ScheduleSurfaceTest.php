@@ -218,7 +218,10 @@ describe('the discovery', function (): void {
             }
         };
         $this->engine->useDriver($refusing);
-        $this->logger->shouldReceive('error')->once()->with('Failed to schedule WordPress cron event for hook: surface_plain');
+        $this->logger->shouldReceive('error')->once()->with(
+            'Failed to schedule WordPress cron event for hook: surface_plain',
+            Mockery::on(fn (array $context): bool => $context['exception'] instanceof ScheduleException && $context['exception']->getMessage() === 'refused'),
+        );
 
         ($this->discover)(PlainSurfaceJobs::class)->apply();
     });

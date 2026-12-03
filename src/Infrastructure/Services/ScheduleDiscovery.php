@@ -198,8 +198,8 @@ final class ScheduleDiscovery implements DiscoveryInterface
     {
         try {
             $this->engine()->schedule(new Event($hookName, $this->engine()->now(), $interval, $args));
-        } catch (ScheduleException) {
-            $this->logger?->error('Failed to schedule WordPress cron event for hook: '.$hookName);
+        } catch (ScheduleException $scheduleException) {
+            $this->logger?->error('Failed to schedule WordPress cron event for hook: '.$hookName, ['exception' => $scheduleException]);
         }
     }
 
