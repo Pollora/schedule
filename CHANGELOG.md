@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-06
+
 ### Fixed
 
 - A `#[Schedule]` method whose event could not be placed in WordPress cron was logged without the reason. The log entry now carries the exception, under the `exception` key of its context, as the other discoveries do.
+
+### Changed
+
+- Development only, nothing to do on a project: require the released Patchwork 2.2.6 instead of the pinned commit.
 
 ## [1.0.5] - 2026-12-03
 
