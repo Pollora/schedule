@@ -116,7 +116,7 @@ A suite that puts WordPress's hooks back after each test removes some the engine
 Schedule::restoreHooks();
 ```
 
-The engine's own hooks come back. A handler whose hook is gone is not hooked again: declaring its event again attaches it. A driver of your own that implements `ReportsChanges` keeps its watchers itself.
+The engine's own hooks come back. A handler whose hook is gone is not hooked again: declaring its event again attaches it. The hooks that a driver of your own added in `observe()` (`ReportsChanges`) are not restored.
 
 ## License
 
