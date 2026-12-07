@@ -265,19 +265,19 @@ final class Schedule
 
         self::$driverBeforeFake = self::engine()->driver();
         self::$fake = new ScheduleFake;
-        self::engine()->useDriver(self::$fake);
+        self::engine()->standIn(self::$fake);
         self::engine()->attachHandlers(false);
 
         return self::$fake;
     }
 
     /**
-     * Back to the real driver after fake().
+     * Back to the real driver after fake(), with what routed and guarded WordPress's scheduling functions.
      */
     public static function reset(): void
     {
         if (self::$driverBeforeFake instanceof ScheduleDriver) {
-            self::engine()->useDriver(self::$driverBeforeFake);
+            self::engine()->standDown();
         }
 
         self::engine()->attachHandlers(true);
