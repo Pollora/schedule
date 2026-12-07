@@ -77,6 +77,11 @@ final class ScheduleEngine
     private ?array $replaced = null;
 
     /**
+     * The guard that came due while standIn() was in place, for standDown() to run.
+     */
+    private ?Closure $postponed = null;
+
+    /**
      * @var array<string, ScheduleDriver>
      */
     private array $watched = [];
@@ -169,6 +174,10 @@ final class ScheduleEngine
         [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named] = $this->replaced;
         $this->interceptor?->reinstall();
         $this->replaced = null;
+
+        $postponed = $this->postponed;
+        $this->postponed = null;
+        $postponed?->__invoke();
     }
 
     /**
@@ -207,13 +216,22 @@ final class ScheduleEngine
      *
      * A site that never left WP-Cron pays nothing: no filter, no watcher on
      * Action Scheduler's actions. The index tells at init, once the options are readable.
+     * A driver chosen in the meantime routes and guards on its own: nothing is left to do then.
      *
      * @param  callable(): iterable<string, ScheduleDriver>  $leftovers  The drivers that may still keep events, by name
      */
     public function guardIfNeeded(callable $leftovers): void
     {
-        $run = function () use ($leftovers): void {
-            if (! CronIndex::hasMarked()) {
+        $run = function () use ($leftovers, &$run): void {
+            // What counts is what standIn() set aside: look again once it is back
+            if ($this->replaced !== null) {
+                $this->postponed = $run;
+
+                return;
+            }
+
+            // guard() would take out the routing of the driver chosen since
+            if ($this->fallback instanceof ScheduleDriver || ! CronIndex::hasMarked()) {
                 return;
             }
 
