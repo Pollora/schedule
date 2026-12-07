@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-07
+
 ### Fixed
 
 - A driver chosen before `init`, once the scheduler had already been used on WP-Cron, lost the routing of `wp_schedule_event()` at `init` when the `cron` option held events another driver keeps: what a plugin or the core scheduled then went to WP-Cron instead of the chosen driver. The guard WP-Cron sets at `init` now does nothing once another driver routes. When `init` fires during `Schedule::fake()`, that guard now waits for `Schedule::reset()` instead of being hooked on the fake and removed with it.
