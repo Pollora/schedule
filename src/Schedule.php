@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pollora\Schedule;
 
-use Closure;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
@@ -46,12 +45,7 @@ final class Schedule
 
     private static ?ScheduleFake $fake = null;
 
-    /**
-     * Puts the engine back as it was before fake().
-     *
-     * @var (Closure(): void)|null
-     */
-    private static ?Closure $endFake = null;
+    private static ?ScheduleDriver $driverBeforeFake = null;
 
     /**
      * A recurring event.
@@ -269,8 +263,9 @@ final class Schedule
             return self::$fake;
         }
 
+        self::$driverBeforeFake = self::engine()->driver();
         self::$fake = new ScheduleFake;
-        self::$endFake = self::engine()->standIn(self::$fake);
+        self::engine()->standIn(self::$fake);
         self::engine()->attachHandlers(false);
 
         return self::$fake;
@@ -281,13 +276,13 @@ final class Schedule
      */
     public static function reset(): void
     {
-        if (self::$endFake instanceof Closure) {
-            (self::$endFake)();
+        if (self::$driverBeforeFake instanceof ScheduleDriver) {
+            self::engine()->standDown();
         }
 
         self::engine()->attachHandlers(true);
         self::$fake = null;
-        self::$endFake = null;
+        self::$driverBeforeFake = null;
     }
 
     /**

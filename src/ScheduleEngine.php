@@ -70,6 +70,13 @@ final class ScheduleEngine
     private array $named = [];
 
     /**
+     * What standIn() replaced: driver, name, WP-Cron fallback, interceptor and drivers built by name.
+     *
+     * @var array{ScheduleDriver, string, ?ScheduleDriver, ?CronInterceptor, array<string, ScheduleDriver>}|null
+     */
+    private ?array $replaced = null;
+
+    /**
      * @var array<string, ScheduleDriver>
      */
     private array $watched = [];
@@ -137,22 +144,31 @@ final class ScheduleEngine
     }
 
     /**
-     * Use a driver as the only place events are kept, for a while.
+     * Use a driver as the only place events are kept, until standDown().
      *
      * @internal Called by Schedule::fake()
-     *
-     * @return Closure(): void Puts back the driver, its name, the WP-Cron fallback and the filters on WordPress's cron functions
      */
-    public function standIn(ScheduleDriver $driver): Closure
+    public function standIn(ScheduleDriver $driver): void
     {
-        $before = [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named];
+        $this->replaced = [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named];
         $this->useDriver($driver);
+    }
 
-        return function () use ($before): void {
-            $this->interceptor?->uninstall();
-            [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named] = $before;
-            $this->interceptor?->reinstall();
-        };
+    /**
+     * Put back what standIn() replaced: the driver, its name, the WP-Cron fallback and the filters on WordPress's cron functions.
+     *
+     * @internal Called by Schedule::reset()
+     */
+    public function standDown(): void
+    {
+        if ($this->replaced === null) {
+            return;
+        }
+
+        $this->interceptor?->uninstall();
+        [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named] = $this->replaced;
+        $this->interceptor?->reinstall();
+        $this->replaced = null;
     }
 
     /**

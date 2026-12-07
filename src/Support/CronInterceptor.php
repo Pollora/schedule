@@ -76,7 +76,7 @@ final class CronInterceptor
     /**
      * Installs the filters taken out by uninstall(), routing or guarding as before.
      *
-     * @internal Called by ScheduleEngine::standIn()
+     * @internal Called by ScheduleEngine::standDown()
      */
     public function reinstall(): void
     {
