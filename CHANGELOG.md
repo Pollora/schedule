@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
 ### Added
 
 - `Schedule::restoreHooks()` brings the engine back in step with WordPress after something put WordPress's hooks back to an earlier state, such as a test suite between two tests. It hooks again what the engine hooks once per process (the guard of WordPress's cron functions, the Action Scheduler watchers, the wait for a driver to be ready), and forgets the handlers whose hook is gone so that declaring their event again attaches them. Nothing is hooked twice. Nothing changes unless you call it.
