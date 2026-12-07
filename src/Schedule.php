@@ -35,6 +35,7 @@ final class Schedule
 
     /**
      * The driver chosen before WordPress could take hooks, to wire once it can.
+     * Empty when useDriver() gave an instance since: WordPress is then wired around it.
      */
     private static ?string $wanted = null;
 
@@ -112,7 +113,8 @@ final class Schedule
             $engine = new ScheduleEngine;
             self::$engine = $engine;
 
-            $name = getenv('POLLORA_SCHEDULE_DRIVER');
+            // A choice still waiting for WordPress comes before the environment's: driver() would drop it
+            $name = self::$wanted ?? getenv('POLLORA_SCHEDULE_DRIVER');
 
             // WP-Cron by default still sets the guard: it must not run what another driver kept
             try {
@@ -143,7 +145,16 @@ final class Schedule
 
         $name = self::$wanted;
         self::$wanted = null;
-        self::driver($name);
+
+        if ($name !== '') {
+            self::driver($name);
+
+            return;
+        }
+
+        $engine = self::$engine ?? self::$engine = new ScheduleEngine;
+        self::wire($engine);
+        self::guard($engine);
     }
 
     /**
@@ -153,6 +164,9 @@ final class Schedule
      * themes as well. A driver that is not there falls back to WP-Cron, and
      * events already in the 'cron' option stay on WP-Cron until they are migrated.
      * POLLORA_SCHEDULE_DRIVER sets it without code.
+     *
+     * The last call wins, whether WordPress is loaded or not: one made in code
+     * replaces a configured choice still waiting for WordPress.
      *
      * @throws InvalidArgumentException When no driver has this name
      */
@@ -167,25 +181,41 @@ final class Schedule
             return;
         }
 
-        $engine->resolveDriversWith(static fn (string $driverName): ?ScheduleDriver => self::tryBuild($driverName));
-        Registrar::register();
+        // A choice still waiting is older than this one: boot() must not bring it back
+        self::$wanted = null;
+        self::wire($engine);
 
         if ($driver instanceof WpCronDriver) {
             $engine->useDriver($driver);
-
-            // Events a driver kept before it was set aside still need the guard, and their driver reports to the index
-            $engine->guardIfNeeded(static function (): iterable {
-                foreach (self::DRIVERS as $driverName => $class) {
-                    if ($driverName !== 'wp-cron' && is_subclass_of($class, ReportsChanges::class)) {
-                        yield $driverName => self::build($driverName);
-                    }
-                }
-            });
+            self::guard($engine);
 
             return;
         }
 
         $engine->selectDriver($driver, $name);
+    }
+
+    /**
+     * What the engine needs from WordPress whatever the driver.
+     */
+    private static function wire(ScheduleEngine $engine): void
+    {
+        $engine->resolveDriversWith(static fn (string $driverName): ?ScheduleDriver => self::tryBuild($driverName));
+        Registrar::register();
+    }
+
+    /**
+     * Events a driver kept before it was set aside still need the guard, and their driver reports to the index.
+     */
+    private static function guard(ScheduleEngine $engine): void
+    {
+        $engine->guardIfNeeded(static function (): iterable {
+            foreach (self::DRIVERS as $driverName => $class) {
+                if ($driverName !== 'wp-cron' && is_subclass_of($class, ReportsChanges::class)) {
+                    yield $driverName => self::build($driverName);
+                }
+            }
+        });
     }
 
     /**
@@ -231,6 +261,9 @@ final class Schedule
     public static function useDriver(ScheduleDriver $driver): void
     {
         self::engine()->useDriver($driver);
+
+        // engine() wired WordPress if it could: a name still waiting would replace this driver
+        self::$wanted = self::$wanted === null ? null : '';
     }
 
     /**
