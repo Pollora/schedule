@@ -137,6 +137,25 @@ final class ScheduleEngine
     }
 
     /**
+     * Use a driver as the only place events are kept, for a while.
+     *
+     * @internal Called by Schedule::fake()
+     *
+     * @return Closure(): void Puts back the driver, its name, the WP-Cron fallback and the filters on WordPress's cron functions
+     */
+    public function standIn(ScheduleDriver $driver): Closure
+    {
+        $before = [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named];
+        $this->useDriver($driver);
+
+        return function () use ($before): void {
+            $this->interceptor?->uninstall();
+            [$this->driver, $this->driverName, $this->fallback, $this->interceptor, $this->named] = $before;
+            $this->interceptor?->reinstall();
+        };
+    }
+
+    /**
      * Use a driver for new events, WP-Cron for the rest, and have WordPress's own scheduling functions follow.
      *
      * Events already in the 'cron' option stay there, and WP-Cron keeps running

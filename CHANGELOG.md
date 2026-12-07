@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `Schedule::reset()` after `Schedule::fake()` brought back the driver but not what goes with it. With a driver other than WP-Cron, the rest of the process had no routing of `wp_schedule_event()` and its siblings, no WP-Cron fallback for protected hooks or for a driver that is not available, and WP-Cron could run the events the driver keeps; on WP-Cron, the guard over the events another driver still keeps was gone; a driver added with `extend()` lost its name.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

@@ -74,6 +74,16 @@ final class CronInterceptor
     }
 
     /**
+     * Installs the filters taken out by uninstall(), routing or guarding as before.
+     *
+     * @internal Called by ScheduleEngine::standIn()
+     */
+    public function reinstall(): void
+    {
+        $this->install($this->routing);
+    }
+
+    /**
      * Hooks the installed filters again: one that is still there is not added twice.
      *
      * @internal Called by Schedule::restoreHooks()

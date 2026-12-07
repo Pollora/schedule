@@ -22,6 +22,7 @@ final class HookTable
         Functions\when('add_action')->alias($table->add(...));
         Functions\when('add_filter')->alias($table->add(...));
         Functions\when('has_action')->alias($table->has(...));
+        Functions\when('remove_filter')->alias($table->remove(...));
 
         return $table;
     }
@@ -36,6 +37,17 @@ final class HookTable
     public function has(string $hook, callable $callback): int|false
     {
         return $this->hooks[$hook][self::id($callback)][1] ?? false;
+    }
+
+    public function remove(string $hook, callable $callback): bool
+    {
+        unset($this->hooks[$hook][self::id($callback)]);
+
+        if (($this->hooks[$hook] ?? null) === []) {
+            unset($this->hooks[$hook]);
+        }
+
+        return true;
     }
 
     public function wipe(): void

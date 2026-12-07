@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pollora\Schedule;
 
+use Closure;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
@@ -45,7 +46,12 @@ final class Schedule
 
     private static ?ScheduleFake $fake = null;
 
-    private static ?ScheduleDriver $driverBeforeFake = null;
+    /**
+     * Puts the engine back as it was before fake().
+     *
+     * @var (Closure(): void)|null
+     */
+    private static ?Closure $endFake = null;
 
     /**
      * A recurring event.
@@ -263,26 +269,25 @@ final class Schedule
             return self::$fake;
         }
 
-        self::$driverBeforeFake = self::engine()->driver();
         self::$fake = new ScheduleFake;
-        self::engine()->useDriver(self::$fake);
+        self::$endFake = self::engine()->standIn(self::$fake);
         self::engine()->attachHandlers(false);
 
         return self::$fake;
     }
 
     /**
-     * Back to the real driver after fake().
+     * Back to the real driver after fake(), with what routed and guarded WordPress's scheduling functions.
      */
     public static function reset(): void
     {
-        if (self::$driverBeforeFake instanceof ScheduleDriver) {
-            self::engine()->useDriver(self::$driverBeforeFake);
+        if (self::$endFake instanceof Closure) {
+            (self::$endFake)();
         }
 
         self::engine()->attachHandlers(true);
         self::$fake = null;
-        self::$driverBeforeFake = null;
+        self::$endFake = null;
     }
 
     /**
