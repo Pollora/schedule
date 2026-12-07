@@ -39,6 +39,13 @@
         "pollora/harness": "^0.1.45",
         "szepeviktor/phpstan-wordpress": "^2.0"
     },
+    "extra": {
+        "pollora-qa": {
+            "api-check-require": {
+                "wp-cli/cron-command": "^2.3"
+            }
+        }
+    },
     "autoload": {
         "psr-4": {
             "Pollora\\Schedule\\": "src/"
