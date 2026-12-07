@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A driver chosen in code could be replaced by the configured one. In an application that starts before WordPress (Pollora does), the configured driver waits until WordPress can take hooks. `Schedule::driver()`, called once it could, for instance by a plugin while it loads, did not cancel that wait: the application's boot, or the next use of the scheduler, put the configured driver back. A call made in code now wins. `Schedule::useDriver()` called before WordPress was loaded was replaced the same way, and no longer is.
+
 ## [1.1.1] - 2026-12-07
 
 ### Fixed
