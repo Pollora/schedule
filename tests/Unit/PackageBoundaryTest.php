@@ -31,6 +31,7 @@ arch('schedule stays free of the Laravel application')
         'as_schedule_recurring_action',
         'as_schedule_single_action',
         'did_action',
+        'has_action',
         'remove_filter',
         'wp_get_schedules',
         'wp_unschedule_hook',

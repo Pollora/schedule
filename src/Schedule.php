@@ -242,6 +242,19 @@ final class Schedule
     }
 
     /**
+     * Brings the engine back in step with WordPress, after something put WordPress's hooks back to an earlier state: a test suite between two tests.
+     *
+     * What the engine hooks once per process (the guard of WordPress's cron functions, the watchers of a driver, the
+     * wait for a driver to be ready) is hooked again. A handler given to call() whose hook is gone is forgotten, not
+     * hooked again: declaring its event again attaches it. Nothing is hooked twice, and nothing at all when nothing
+     * used the scheduler.
+     */
+    public static function restoreHooks(): void
+    {
+        self::$engine?->restoreHooks();
+    }
+
+    /**
      * Record events instead of scheduling them.
      */
     public static function fake(): ScheduleFake

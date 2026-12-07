@@ -80,3 +80,24 @@ it('runs a due event from wp-cron.php in another process, with its arguments, an
         ->and(RecordingJob::recorded())->toBe([['user' => 42, 'note' => 'hello']])
         ->and(Cron::entries('pollora_int_due'))->toBe([]);
 });
+
+it('attaches a handler again once the hooks of WordPress were put back to before its declaration', function (): void {
+    $declare = fn () => Schedule::event('pollora_int_tick')->hourly()->call(RecordingJob::class);
+
+    // The engine exists and hooked what it hooks once before the snapshot is taken
+    Schedule::engine();
+    $before = array_map(static fn (WP_Hook $hook): WP_Hook => clone $hook, $GLOBALS['wp_filter']);
+    $declare();
+    $GLOBALS['wp_filter'] = $before;
+    $declare();
+
+    // The engine still counts the handler as attached
+    expect(has_action('pollora_int_tick'))->toBeFalse();
+
+    Schedule::restoreHooks();
+    $declare();
+    Schedule::restoreHooks();
+    $declare();
+
+    expect(count($GLOBALS['wp_filter']['pollora_int_tick']->callbacks[10]))->toBe(1);
+});

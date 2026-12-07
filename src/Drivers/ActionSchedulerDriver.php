@@ -36,6 +36,13 @@ final class ActionSchedulerDriver implements DefersUntilReady, Enqueues, FindsEv
     public const int DUPLICATE_WINDOW = 600;
 
     /**
+     * What observe() hooked, as [hook, callback, accepted arguments].
+     *
+     * @var list<array{string, Closure, int}>
+     */
+    private array $listeners = [];
+
+    /**
      * @param  string  $group  Where the actions live. Another group keeps them out of the 'cron' index, which follows the default one only: for work another package queues and tracks itself
      */
     public function __construct(private readonly string $group = self::GROUP) {}
@@ -82,29 +89,47 @@ final class ActionSchedulerDriver implements DefersUntilReady, Enqueues, FindsEv
 
         // A deleted action cannot be read any more, so what it was is unknown: reconcile once, when the request ends
         $reconcile = false;
-        add_action('action_scheduler_deleted_action', static function () use (&$reconcile, $changed): void {
+        $this->listen('action_scheduler_deleted_action', function () use (&$reconcile, $changed): void {
             if (! $reconcile) {
                 $reconcile = true;
-                add_action('shutdown', static fn () => $changed('', []));
+                $this->listen('shutdown', static fn () => $changed('', []));
             }
-        }, 10, 1);
+        });
 
         // Action Scheduler runs the hook with the values of the arguments only: tell the handlers which keys they had
-        add_action('action_scheduler_before_execute', function (mixed $id): void {
+        $this->listen('action_scheduler_before_execute', function (mixed $id): void {
             $action = $this->fetch($id);
 
             if ($action !== null) {
                 ActionArguments::running((string) $action->get_hook(), (array) $action->get_args());
             }
-        }, 10, 1);
+        });
 
         foreach (['action_scheduler_after_execute', 'action_scheduler_failed_execution', 'action_scheduler_execution_ignored'] as $hook) {
-            add_action($hook, static fn () => ActionArguments::finished(), 10, 0);
+            $this->listen($hook, static fn () => ActionArguments::finished(), 0);
         }
 
         foreach (['action_scheduler_stored_action', 'action_scheduler_completed_action', 'action_scheduler_failed_action', 'action_scheduler_canceled_action'] as $hook) {
-            add_action($hook, $report, 10, 1);
+            $this->listen($hook, $report);
         }
+    }
+
+    /**
+     * Hooks again what observe() hooked: a callback that is still there is not added twice.
+     *
+     * @internal Called by Schedule::restoreHooks()
+     */
+    public function restoreHooks(): void
+    {
+        foreach ($this->listeners as [$hook, $callback, $accepted]) {
+            add_action($hook, $callback, 10, $accepted);
+        }
+    }
+
+    private function listen(string $hook, Closure $callback, int $accepted = 1): void
+    {
+        $this->listeners[] = [$hook, $callback, $accepted];
+        add_action($hook, $callback, 10, $accepted);
     }
 
     /**

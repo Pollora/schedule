@@ -73,6 +73,18 @@ final class CronInterceptor
         }
     }
 
+    /**
+     * Hooks the installed filters again: one that is still there is not added twice.
+     *
+     * @internal Called by Schedule::restoreHooks()
+     */
+    public function restoreHooks(): void
+    {
+        foreach ($this->callbacks as $filter => $callback) {
+            add_filter($filter, $callback, 10, [...self::ROUTING, ...self::GUARD][$filter][1]);
+        }
+    }
+
     public function uninstall(): void
     {
         foreach ($this->callbacks as $filter => $callback) {
