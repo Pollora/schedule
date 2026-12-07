@@ -110,6 +110,14 @@ Schedule::assertNotScheduled('send_survey');
 
 Nothing is scheduled and no handler is attached while faking. `Schedule::reset()` brings the real driver back.
 
+A suite that puts WordPress's hooks back after each test removes some the engine adds only once per process, and the engine still counts the handlers of `call()` as attached. Call this after the hooks were put back:
+
+```php
+Schedule::restoreHooks();
+```
+
+The engine's own hooks come back. A handler whose hook is gone is not hooked again: declaring its event again attaches it. A driver of your own that implements `ReportsChanges` keeps its watchers itself.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

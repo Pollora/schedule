@@ -70,9 +70,16 @@ final class ScheduleEngine
     private array $named = [];
 
     /**
-     * @var array<string, true>
+     * @var array<string, ScheduleDriver>
      */
     private array $watched = [];
+
+    /**
+     * What the engine hooked to wait for a moment of the request, as [hook, callback, priority].
+     *
+     * @var list<array{string, Closure, int}>
+     */
+    private array $waiting = [];
 
     /**
      * Set while the engine changes a driver's events: what the driver reports then is the engine's own doing.
@@ -98,7 +105,9 @@ final class ScheduleEngine
     private bool $attachesHandlers = true;
 
     /**
-     * @var array<string, true>
+     * The hook and callback of each handler attached, by hook and handler.
+     *
+     * @var array<string, array{string, Closure}>
      */
     private array $attached = [];
 
@@ -186,7 +195,7 @@ final class ScheduleEngine
             return;
         }
 
-        add_action('init', $run, 0);
+        $this->await('init', $run, 0);
     }
 
     /**
@@ -237,7 +246,7 @@ final class ScheduleEngine
             return;
         }
 
-        $this->watched[$name] = true;
+        $this->watched[$name] = $driver;
         $driver->observe(fn (string $hook, array $args) => $this->refresh($name, $hook, $args));
     }
 
@@ -789,7 +798,7 @@ final class ScheduleEngine
 
         if (! $this->flushAttached) {
             $this->flushAttached = true;
-            add_action($driver->readyAction(), $this->flush(...), 20);
+            $this->await($driver->readyAction(), $this->flush(...), 20);
         }
 
         return true;
@@ -820,11 +829,44 @@ final class ScheduleEngine
             return;
         }
 
-        $this->attached[$key] = true;
-
-        add_action($hook, function (mixed ...$received) use ($hook, $handler): void {
+        $callback = function (mixed ...$received) use ($hook, $handler): void {
             $this->run($handler, ActionArguments::restore($hook, $received));
-        }, 10, PHP_INT_MAX);
+        };
+        $this->attached[$key] = [$hook, $callback];
+
+        add_action($hook, $callback, 10, PHP_INT_MAX);
+    }
+
+    /**
+     * Brings the engine back in step with WordPress after its hooks were put back to an earlier state.
+     *
+     * A custom ReportsChanges driver keeps its own watchers: only those of Action Scheduler are hooked again.
+     *
+     * @internal Called by Schedule::restoreHooks()
+     */
+    public function restoreHooks(): void
+    {
+        // A handler comes with whoever declared it: forget the ones that are gone, so a new declaration attaches them
+        $this->attached = array_filter($this->attached, static fn (array $attached): bool => has_action(...$attached) !== false);
+
+        // WordPress keys a closure by its object: hooking one that is still there adds nothing
+        foreach ($this->waiting as [$hook, $callback, $priority]) {
+            add_action($hook, $callback, $priority);
+        }
+
+        $this->interceptor?->restoreHooks();
+
+        foreach ($this->watched as $driver) {
+            if ($driver instanceof ActionSchedulerDriver) {
+                $driver->restoreHooks();
+            }
+        }
+    }
+
+    private function await(string $hook, Closure $callback, int $priority): void
+    {
+        $this->waiting[] = [$hook, $callback, $priority];
+        add_action($hook, $callback, $priority);
     }
 
     /**
