@@ -37,3 +37,15 @@ it('registers post meta, which fails without WordPress', function (): void {
     expect(register_post_meta('post', 'pollora_harness_meta', ['type' => 'string', 'single' => true, 'show_in_rest' => true]))->toBeTrue()
         ->and(registered_meta_key_exists('post', 'pollora_harness_meta', 'post'))->toBeTrue();
 });
+
+it('hands the keys of the arguments to a hook fired by do_action_ref_array() as named arguments, which the engine relies on', function (): void {
+    $received = null;
+    add_action('pollora_int_named', function (mixed ...$args) use (&$received): void {
+        $received = $args;
+    }, 10, PHP_INT_MAX);
+
+    do_action_ref_array('pollora_int_named', ['order' => 7, 'note' => 'x']);
+    remove_all_actions('pollora_int_named');
+
+    expect($received)->toBe(['order' => 7, 'note' => 'x']);
+});

@@ -7,5 +7,7 @@ parameters:
     bootstrapFiles:
         - stubs/action-scheduler.php
         - stubs/wp-cli.php
+    stubFiles:
+        - stubs/wordpress-hooks.php
     paths:
         - src
