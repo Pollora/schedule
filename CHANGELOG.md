@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-10
+
 ### Changed
 
 - Development only, nothing to do on a project: a local PHPStan stub says that `do_action_ref_array()` takes string keys, which WordPress passes on as named arguments, as `php-stubs/wordpress-stubs` 7.2.0 now types them as a list. An integration test checks it on the real WordPress.
